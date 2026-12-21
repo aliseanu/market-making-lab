@@ -1,0 +1,22 @@
+# Which raw data to download and process.
+# Source: Tardis.dev public datasets. The first day of each month is free
+# without an API key (see README, section "Data").
+
+exchange = "binance-futures"
+
+# BTCUSDT: very liquid, spread is expected to sit at 1 tick most of the time.
+# LINKUSDT: less liquid, so the spread should vary more.
+symbols = ["BTCUSDT", "LINKUSDT"]
+
+data_types = ["quotes", "trades"]
+
+# Planned use, fixed BEFORE looking at any model results (avoids data snooping):
+#   train      = 2026-09-01, 2026-10-01
+#   validation = 2026-11-01
+#   test       = 2026-12-01  (touched only once, at the very end)
+dates = ["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01"]
+
+[split]
+train = ["2026-09-01", "2026-10-01"]
+validation = ["2026-11-01"]
+test = ["2026-12-01"]

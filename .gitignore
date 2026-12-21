@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Market data: never committed (size + data provider terms).
+# Only the download script is in the repo; anyone can rebuild data/ from it.
+# Leading "/" = only the top-level folder, not src/mmlab/data/.
+/data/
+
+# Private German learning notes (not part of the portfolio repo)
+/lernen/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
