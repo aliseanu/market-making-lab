@@ -1,5 +1,24 @@
 # Changelog
 
+## [day-02] - 2026-12-22
+
+### Added
+- Features and labels on a 1-second grid (`mmlab.data.features`): imbalance, microprice - mid,
+  future mid changes for 1/5/10 s; as-of logic that only uses quotes with timestamp <= t;
+  labels never cross midnight.
+- Hand-written OLS with classic and Newey-West standard errors (`mmlab.fairvalue.regression`).
+- Fair-value models behind one interface: mid, microprice, linear imbalance regression.
+- Out-of-sample metrics: R² against the mid (zero-change) forecast, hit rate, calibration table.
+- `scripts/fit_fair_value.py`: fit on train days, evaluate on the validation day, report,
+  fitted parameters (`reports/fair_value_params.json`) and two figures.
+- Tests: look-ahead test that rewrites the future, labels at midnight, OLS against numpy,
+  Monte Carlo check that Newey-West matches the true sampling error with overlapping labels.
+
+### Changed
+- Shared figure style moved to `mmlab.plots`.
+- README: corrected the day-1 statement that both books are tick-constrained. Only LINK is a
+  large-tick asset; BTC's price moves ~20 ticks per second.
+
 ## [day-01] - 2026-12-21
 
 ### Added
