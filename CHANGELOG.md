@@ -1,5 +1,16 @@
 # Changelog
 
+## [day-06] - 2026-12-22
+
+### Added
+- `scripts/run_experiments.py`: sweeps over half spread, fair value, risk aversion and informed
+  share, with confirmation on separate seeds.
+- Optional config settings `half_spread` and `fair_value`; average quoted width per run.
+- README: summary of which strategy works in which market, and why.
+
+### Changed
+- Simulator about 40 % faster (NamedTuples, precomputed constants); results are bit-identical.
+
 ## [day-05] - 2026-12-22
 
 ### Added

@@ -4,7 +4,7 @@ Build a tradable fair value from real order book data, quote around it with
 different market-making strategies, test them in simulated markets with
 different structures, and check how far the simulation is from real trading.
 
-> **Status:** Day 5 of the plan: data, fair value, simulator, markets and statistical evaluation done. See [Roadmap](#roadmap).
+> **Status:** Core complete (days 1-6 of the plan). Next: backtest on real data. See [Roadmap](#roadmap).
 
 ## Motivation
 
@@ -245,6 +245,39 @@ cross-check. [Full report](reports/strategy_evaluation.md).
 - **Significant in the simulation means better in this model**, not in the real market. Zero
   losing hours is a sign of how friendly the model is: no fees, no queue, no jumps.
 
+## Experiments
+
+Expectations were written down first. Parameters were chosen on one set of seeds and
+confirmed on another, because the best of many noisy results looks better than it is.
+[Full report](reports/experiments.md).
+
+![spread](reports/figures/exp_spread.png)
+
+| Expectation | Result |
+|---|---|
+| H1: the best spread is wider with informed traders | **Not confirmed.** With the microprice, a half spread of 1.0 is best in both markets (grid 0.25-0.5). Tight quotes are punished harder in B, but the optimum does not visibly move. |
+| H2: risk aversion lowers risk, and costs profit only at high values | **Confirmed.** In A, going from gamma 0.0005 to 0.005 cuts the PnL sd from 240 to 93 for about 2 % less PnL. In B even gamma = 0.02 costs nothing measurable. |
+| H3: PnL falls with the informed share and turns negative | **Confirmed.** Break-even is at about 60 % informed orders, for both strategies. |
+| H4: the microprice beats the mid, each at its own best spread | **Confirmed, but small:** +18 ± 3 (A) and +16 ± 3 (B) ticks per hour, 2-3 %. |
+
+- **The Avellaneda-Stoikov spread formula is too wide on a tick grid.** It gives 1.30, but
+  1.0 earns 53 ± 3 more in A. The formula knows nothing about rounding, and rounding outwards
+  adds about half a tick per side on average. In B the gain is not significant (6 ± 3).
+
+![informed share](reports/figures/exp_informed.png)
+
+## Answer so far: which strategy works in which market, and why?
+
+| Market | Better choice | Why |
+|---|---|---|
+| A: random flow | Avellaneda-Stoikov for risk, no detectable difference in mean PnL | inventory is free on average, it only adds risk |
+| B: informed traders | Avellaneda-Stoikov for both | the margin advantage of naive disappears, and quotes move away after a fill |
+| C1: high volatility | Avellaneda-Stoikov for risk | inventory risk grows with sigma; naive loses money in 25 % of the hours |
+| C2: coarse tick | Avellaneda-Stoikov for risk | rounding limits both; about half the PnL of A |
+
+This holds **inside the model**. Fees, queue position, latency and price jumps are missing.
+They are the subject of the backtest on real data.
+
 ## Reproduce
 
 ```bash
@@ -259,6 +292,7 @@ python scripts/fit_fair_value.py  # -> reports/fair_value_report.md, fair_value_
 python scripts/run_simulation.py  # -> one example run + figure (--scenario A, B, C1, C2)
 python scripts/compare_markets.py # -> reports/market_comparison.md + figure
 python scripts/evaluate_strategies.py  # -> reports/strategy_evaluation.md + figures (several minutes, then cached)
+python scripts/run_experiments.py      # -> reports/experiments.md + figures (several minutes, then cached)
 pytest
 ```
 
@@ -289,7 +323,7 @@ reports/          generated report and figures (committed)
 - [x] **Day 3**: simulator core: ledger, strategy interface, naive and Avellaneda-Stoikov, market A
 - [x] **Day 4**: markets B (informed flow) and C (volatility / tick size), common random numbers
 - [x] **Day 5**: Monte Carlo, metrics, paired t-test and bootstrap
-- [ ] Day 6: experiments and interpretation
+- [x] **Day 6**: experiments and interpretation
 - [ ] Days 8-9: backtest on real data with a queue-position fill model; simulation vs. reality
 - [ ] Day 10: Streamlit dashboard
 - [ ] Day 11: write-up
