@@ -1,5 +1,13 @@
 # Changelog
 
+## [day-09] - 2026-12-22
+
+### Added
+- `mmlab.backtest.calibration`: maximum-likelihood fit of the simulator's fill formula to probe orders.
+- `scripts/compare_reality.py`: same strategies in original and calibrated markets, on recorded
+  price paths, and in the backtest.
+- `scripts/final_test.py`: predictions committed first, then one run on the test day (5 of 6 correct).
+
 ## [day-08] - 2026-12-22
 
 ### Added

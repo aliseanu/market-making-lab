@@ -4,7 +4,7 @@ Build a tradable fair value from real order book data, quote around it with
 different market-making strategies, test them in simulated markets with
 different structures, and check how far the simulation is from real trading.
 
-> **Status:** Core and backtest on real data done (day 8 of the plan). Next: calibration, simulation vs. reality. See [Roadmap](#roadmap).
+> **Status:** All analysis done, including the final test (day 9 of the plan). Next: dashboard. See [Roadmap](#roadmap).
 
 ## Motivation
 
@@ -307,7 +307,50 @@ market, so the fills must be modelled ([full report](reports/backtest.md)):
   pay a maker fee of 2 bps ([Binance example rate](https://www.binance.com/support/faq/360033544231)).
 
 Limits: three days, one symbol, top of book only, quotes updated about every 26 ms, no market
-impact. A fourth day is kept untouched for the final test.
+impact. A fourth day was kept untouched for the final test below.
+
+## Simulation versus reality
+
+Why did the simulation promise a profit? The simulator was fitted to the two train days by maximum
+likelihood, then the same strategies ran in every market ([full report](reports/sim_vs_reality.md)).
+
+![fill probability](reports/figures/fill_probability.png)
+
+**We are filled when we do not want to be.** If the fair value moves through our quote within a second,
+the order is filled in 90-99 % of the cases. If not, in 0.4-5 %. 83 % of all probe fills happened in
+a second in which the price moved through the quote.
+
+| Avellaneda-Stoikov, train days | PnL per fill (ticks) | fills / h |
+|---|---|---|
+| Simulation, original market A | +1.45 | 667 |
+| Simulation, original market B (30 % informed) | +0.74 | 686 |
+| Calibrated A: fitted fill rate and volatility, no adverse selection | +1.46 | 543 |
+| Calibrated B: with adverse selection | -0.56 | 989 |
+| Calibrated B on the recorded price path | -1.36 | 518 |
+| **Real data (backtest)** | **-1.58** | **518** |
+
+1. **Better parameters alone do not help.** Calibrated A still promises a profit.
+2. **Adverse selection flips the sign.** My assumption of 30 % informed orders with a 5 second horizon
+   was far too harmless; the data prefer about 98 % and 1 second. This is an *effective* number: an order
+   in the way of a moving price is filled mechanically, whoever trades.
+3. **The price process explains most of the rest.** The real price stands still in more than half of all
+   seconds and then jumps; a random walk moves all the time. With the recorded prices the simulator
+   gets close on the train days. On the validation day a clear gap remains (-0.69 vs. -1.53).
+
+### Final test on the untouched day
+
+Parameters and six predictions were committed before 2026-12-01 was evaluated, once
+([report](reports/final_test.md)). **Five of six were correct:**
+
+- Correct: both strategies lose before fees (-372 and -301 ticks per hour); fills lose about 1 tick within a
+  second; Avellaneda-Stoikov has the smaller risk (sd 297 vs. 849); the average passive order loses, too;
+  the calibrated simulator has the right sign but underestimates the loss.
+- **Wrong:** the PnL per fill of Avellaneda-Stoikov was -1.16 ticks, just outside the predicted range
+  of -1.9 to -1.2. Three days were not enough to know how much this number varies.
+
+**Conclusion:** inventory control reduces risk, in the simulation and in reality. It does not create an
+edge. A strategy like this one would need fewer toxic fills (better short-term signals, faster cancels,
+queue priority) or a maker rebate.
 
 ## Reproduce
 
@@ -325,6 +368,8 @@ python scripts/compare_markets.py # -> reports/market_comparison.md + figure
 python scripts/evaluate_strategies.py  # -> reports/strategy_evaluation.md + figures (several minutes, then cached)
 python scripts/run_experiments.py      # -> reports/experiments.md + figures (several minutes, then cached)
 python scripts/run_backtest.py         # -> reports/backtest.md + figures (about 2 minutes)
+python scripts/compare_reality.py      # -> reports/sim_vs_reality.md, calibration.json + figures (about 2 minutes)
+python scripts/final_test.py           # refuses to run while reports/final_test.md exists
 pytest
 ```
 
@@ -342,7 +387,7 @@ src/mmlab/        the library
   scenarios.py    builds markets A, B, C1, C2 and matching strategies from the config
   strategies/     naive and Avellaneda-Stoikov quoting
   engine/         ledger (PnL accounting) and simulation loop
-  backtest/       queue-position fill model, replay of recorded days
+  backtest/       queue-position fill model, replay of recorded days, calibration
   analysis/       markouts, metrics, Monte Carlo runner, hypothesis tests
   plots.py        shared figure style
 tests/            pytest suite
@@ -358,6 +403,6 @@ reports/          generated report and figures (committed)
 - [x] **Day 5**: Monte Carlo, metrics, paired t-test and bootstrap
 - [x] **Day 6**: experiments and interpretation
 - [x] **Day 8**: backtest on real data with a queue-position fill model
-- [ ] Day 9: calibration, simulation vs. reality, final run on the untouched test day
+- [x] **Day 9**: calibration, simulation vs. reality, final run on the untouched test day
 - [ ] Day 10: Streamlit dashboard
 - [ ] Day 11: write-up
