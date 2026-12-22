@@ -20,7 +20,7 @@ import datetime as dt
 import json
 import tomllib
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -40,6 +40,7 @@ from mmlab.scenarios import build_scenario, load_simulation_config
 from run_backtest import AS, HORIZONS, NAIVE, load_day, run_job
 
 HALF_SPREAD = 1.3           # the value picked on the train days in reports/backtest.md
+WIDE_HALF_SPREADS = (2.0, 3.0, 4.0)     # section 4, added on day 10 as a check of the simulator
 INFORMED_HORIZONS = (1, 2, 5)
 SIM_DAYS = 14               # simulated days per market and strategy
 DAY = 86_400
@@ -72,7 +73,7 @@ class RecordedInformedMarket(RecordedPrice, InformedFlowMarket):
     name = "informed flow, recorded price"
 
 
-def simulate_day(job: tuple) -> dict:
+def simulate_day(job: tuple, half_spread: float = HALF_SPREAD) -> dict:
     """One simulated day, summarised exactly like a recorded day in run_backtest.run_job.
 
     job = (market parameters, strategy name, seed[, (symbol, date) of a recorded price path])
@@ -85,7 +86,7 @@ def simulate_day(job: tuple) -> dict:
         market.recorded = price_on_grid(load_day(*recorded[0])[0])
         n_steps = market.recorded.size - 1 - market.extra_steps
     cfg = load_simulation_config("configs/simulation.toml")
-    cfg["strategy"]["half_spread"] = HALF_SPREAD
+    cfg["strategy"]["half_spread"] = half_spread
     strategy = {s.name: s for s in build_scenario(cfg, "A").strategies}[strategy_name]   # same strategy as in the backtest
     r = run_simulation(market, strategy, MicropriceModel(), n_steps, seed)
     edges = np.minimum(np.arange(0, DAY + 1, 3600), n_steps)
@@ -161,6 +162,14 @@ def main() -> None:
                           interval_s=bt["interval_s"], queue_model=bt["queue_model"], fair_value="microprice",
                           strategy=s, half_spread=HALF_SPREAD, date=d) for s in (NAIVE, AS) for d in train + validation]
         real = list(pool.map(real_day, real_jobs))
+        wide_rows = []
+        for h in WIDE_HALF_SPREADS:
+            jobs_h = [(markets["calibrated B"], AS, FIRST_SEED + i) for i in range(SIM_DAYS // 2)]
+            simulated = summary(list(pool.map(partial(simulate_day, half_spread=h), jobs_h)))
+            days_h = [j | {"half_spread": h} for j in real_jobs if j["strategy"] == AS]
+            recorded = summary(list(pool.map(real_day, days_h)))
+            wide_rows.append({"half spread": h} | {f"{name}, {c}": format_row(s)[c] for name, s in (
+                ("calibrated B", simulated), ("REAL", recorded)) for c in ("PnL per fill (ticks)", "PnL / h ± SE")})
 
     result = {}
     for name, m in markets.items():
@@ -288,6 +297,15 @@ what is still missing against *REAL* is due to the fill rule.
 Why the price process matters: the real price mostly stands still and then jumps.
 
 {pd.DataFrame(move_rows).to_markdown(index=False)}
+
+## 4. Where the calibrated simulator misleads: wide quotes
+
+Avellaneda-Stoikov with wider quotes, simulation against the backtest on the train and validation days.
+
+{pd.DataFrame(wide_rows).to_markdown(index=False)}
+
+The simulator says that quoting wide enough makes money. The backtest says it does not: a wide quote is
+filled by exactly those large jumps that the random walk does not have. Do not choose a spread with this simulator.
 """
     (out / "sim_vs_reality.md").write_text(text, encoding="utf-8", newline="\n")
     print(text)

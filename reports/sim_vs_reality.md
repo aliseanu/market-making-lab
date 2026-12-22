@@ -84,3 +84,16 @@ Why the price process matters: the real price mostly stands still and then jumps
 | 2026-09-01               |         1.13 | 61%                    | 0.919%        |
 | 2026-10-01               |         1.82 | 55%                    | 0.744%        |
 | 2026-11-01               |         0.97 | 75%                    | 1.269%        |
+
+## 4. Where the calibrated simulator misleads: wide quotes
+
+Avellaneda-Stoikov with wider quotes, simulation against the backtest on the train and validation days.
+
+|   half spread |   calibrated B, PnL per fill (ticks) | calibrated B, PnL / h ± SE   |   REAL, PnL per fill (ticks) | REAL, PnL / h ± SE   |
+|--------------:|-------------------------------------:|:-----------------------------|-----------------------------:|:---------------------|
+|             2 |                                -0.27 | -124 ± 6                     |                        -1.56 | -429 ± 46            |
+|             3 |                                 0.37 | 46 ± 6                       |                        -1.64 | -240 ± 30            |
+|             4 |                                 1.96 | 64 ± 5                       |                        -1.79 | -145 ± 21            |
+
+The simulator says that quoting wide enough makes money. The backtest says it does not: a wide quote is
+filled by exactly those large jumps that the random walk does not have. Do not choose a spread with this simulator.
