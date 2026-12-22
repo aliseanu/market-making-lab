@@ -1,5 +1,18 @@
 # Changelog
 
+## [day-05] - 2026-12-22
+
+### Added
+- Metrics: standard error, Sharpe ratio (per simulated hour, not annualised), max drawdown.
+- Paired t-test, percentile bootstrap and Holm correction (`mmlab.analysis.hypothesis`).
+- Parallel Monte Carlo runner shared by all evaluation scripts; cached raw results.
+- `scripts/evaluate_strategies.py`: 1000 paired runs per market on fresh seeds, report and figures.
+- Tests: t-test against scipy, false-alarm rate on skewed data, Holm and metrics by hand.
+
+### Changed
+- README: corrected the day-4 statement that inventory control does not help against informed
+  traders. With 1000 runs, Avellaneda-Stoikov earns significantly more in market B.
+
 ## [day-04] - 2026-12-22
 
 ### Added

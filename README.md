@@ -4,7 +4,7 @@ Build a tradable fair value from real order book data, quote around it with
 different market-making strategies, test them in simulated markets with
 different structures, and check how far the simulation is from real trading.
 
-> **Status:** Day 4 of the plan: data pipeline, fair value model, simulator and all markets done. See [Roadmap](#roadmap).
+> **Status:** Day 5 of the plan: data, fair value, simulator, markets and statistical evaluation done. See [Roadmap](#roadmap).
 
 ## Motivation
 
@@ -197,11 +197,10 @@ seed in A, B and C2.
 
 - **Informed traders cost about half of the profit, for both strategies.** The spread
   earned at the moment of the fill is unchanged, but the markout falls from 1.7 (AS: 1.5) to
-  0.7 ticks within exactly the 5 s the informed traders can look ahead. Controlling
-  inventory does not protect against adverse selection.
+  0.7 ticks within exactly the 5 s the informed traders can look ahead.
 - **Avellaneda-Stoikov cuts risk, not costs:** the PnL varies 7-13 times less between runs
-  in every market. Whether the means differ is tested on day 5; the naive standard
-  errors are too large to judge by eye.
+  in every market. Whether the means differ cannot be judged by eye from 100 runs;
+  see [Statistical evaluation](#statistical-evaluation).
 - **A coarse tick costs profit** because quotes can only be rounded outwards: fewer fills.
 - **Measurement trap:** in C2 the AS markout also drops slightly, without any informed trader.
   Checked against the hidden price: the price does not move against us (0.00 ± 0.02 ticks);
@@ -209,6 +208,42 @@ seed in A, B and C2.
 
 **Simplifications:** the informed share and horizon are assumed; informed traders ignore
 each other and do not move the price; both strategies know the true volatility.
+
+## Statistical evaluation
+
+1000 runs per market, both strategies on the same price paths. Fixed before running:
+fresh seeds (the hypotheses came from the earlier runs, so testing on those would be
+data snooping), 8 two-sided paired t-tests, Holm correction, bootstrap intervals as a
+cross-check. [Full report](reports/strategy_evaluation.md).
+
+![difference](reports/figures/pnl_difference.png)
+
+| Market | PnL: AS - naive [95 % CI] | p (Holm) | mean max drawdown naive / AS | losing runs naive / AS |
+|---|---|---|---|---|
+| A: random flow | -25 [-65, 16] | 0.47 | 550 / 17 | 6.5 % / 0 % |
+| **B: informed traders** | **+68 [26, 109]** | **0.006** | 696 / 30 | 23.9 % / 0 % |
+| C1: high volatility | -54 [-124, 15] | 0.38 | 1129 / 18 | 24.6 % / 0 % |
+| C2: coarse tick | -8 [-42, 26] | 0.65 | 515 / 26 | 14.4 % / 0 % |
+
+![distributions](reports/figures/distributions.png)
+
+- **Risk: Avellaneda-Stoikov is far better in every market** (drawdowns 20-60 times
+  smaller, all p < 1e-200). It holds less than 1 unit on average, naive 7-9.
+- **Mean PnL: no detectable difference in A, C1 and C2.** That is not proof of equality;
+  the intervals show what remains possible. Theory agrees: without drift or informed
+  traders, inventory costs nothing on average, it only adds risk.
+- **Mean PnL: Avellaneda-Stoikov is better against informed traders.** After 5 s a fill
+  is worth the same for both (0.74 ticks), but Avellaneda-Stoikov gets more fills.
+  Naive's higher margin per fill (1.71 vs 1.44 ticks in A) is gone in B. One reason:
+  after a fill it moves its quotes away, so informed traders hit it less often
+  repeatedly. It still loses about half of its PnL compared with market A.
+- **Common random numbers barely help here** (correlation of the PnLs 0.07-0.17): naive's
+  PnL is dominated by its own random inventory, which Avellaneda-Stoikov does not share.
+- **Test assumptions:** runs are independent (different seeds); the mean of 1000 differences
+  is close to normal (t and bootstrap intervals agree). A test checks that the t-test
+  gives about 5 % false alarms on skewed data without any effect.
+- **Significant in the simulation means better in this model**, not in the real market. Zero
+  losing hours is a sign of how friendly the model is: no fees, no queue, no jumps.
 
 ## Reproduce
 
@@ -223,6 +258,7 @@ python scripts/data_report.py     # -> reports/data_report.md + figures
 python scripts/fit_fair_value.py  # -> reports/fair_value_report.md, fair_value_params.json + figures
 python scripts/run_simulation.py  # -> one example run + figure (--scenario A, B, C1, C2)
 python scripts/compare_markets.py # -> reports/market_comparison.md + figure
+python scripts/evaluate_strategies.py  # -> reports/strategy_evaluation.md + figures (several minutes, then cached)
 pytest
 ```
 
@@ -240,7 +276,7 @@ src/mmlab/        the library
   scenarios.py    builds markets A, B, C1, C2 and matching strategies from the config
   strategies/     naive and Avellaneda-Stoikov quoting
   engine/         ledger (PnL accounting) and simulation loop
-  analysis/       markouts
+  analysis/       markouts, metrics, Monte Carlo runner, hypothesis tests
   plots.py        shared figure style
 tests/            pytest suite
 reports/          generated report and figures (committed)
@@ -252,7 +288,7 @@ reports/          generated report and figures (committed)
 - [x] **Day 2**: fair value: mid, microprice, imbalance regression (out-of-sample)
 - [x] **Day 3**: simulator core: ledger, strategy interface, naive and Avellaneda-Stoikov, market A
 - [x] **Day 4**: markets B (informed flow) and C (volatility / tick size), common random numbers
-- [ ] Day 5: Monte Carlo, metrics, paired t-test and bootstrap
+- [x] **Day 5**: Monte Carlo, metrics, paired t-test and bootstrap
 - [ ] Day 6: experiments and interpretation
 - [ ] Days 8-9: backtest on real data with a queue-position fill model; simulation vs. reality
 - [ ] Day 10: Streamlit dashboard
