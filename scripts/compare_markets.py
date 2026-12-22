@@ -2,7 +2,7 @@
 
 All numbers are in base ticks. Uncertainty is measured ACROSS runs: each run gives
 one number, runs are independent, SE = sd / sqrt(number of runs). Formal tests of the
-difference between strategies follow in a later step.
+difference between strategies: scripts/evaluate_strategies.py.
 
 Writes:
     reports/market_comparison.md
@@ -15,37 +15,19 @@ Usage:
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from mmlab.analysis.markout import mean_markouts
-from mmlab.fairvalue.models import MicropriceModel
+from mmlab.analysis.metrics import standard_error
+from mmlab.analysis.montecarlo import MARKOUT_STEPS, run_monte_carlo
 from mmlab.plots import INK, INK_SECONDARY, REFERENCE, SERIES, plt, style, title
-from mmlab.scenarios import build_scenario, load_simulation_config
-
-MAX_STEPS = 15  # markout horizon in seconds (dt = 1 s)
-
-
-def run_seed(job: tuple[dict, str, int]) -> list[dict]:
-    """One seed in one scenario, both strategies (same price path)."""
-    cfg, key, seed = job
-    scenario = build_scenario(cfg, key)
-    m = scenario.tick_multiple
-    rows = []
-    for strategy in scenario.strategies:
-        r = scenario.run(strategy, MicropriceModel(), seed)
-        rows.append({"scenario": key, "label": scenario.label, "strategy": strategy.name, "seed": seed,
-                     "fills": len(r.fills), "pnl": r.pnl * m, "spread_pnl": r.spread_pnl * m,
-                     "inventory_pnl": r.inventory_pnl * m, "mean_abs_q": np.abs(r.inventory).mean(),
-                     "markout": mean_markouts(r, MAX_STEPS) * m})
-    return rows
+from mmlab.scenarios import load_simulation_config
 
 
 def mean_se(values: pd.Series, digits: int = 0) -> str:
-    return f"{values.mean():.{digits}f} ± {values.std(ddof=1) / np.sqrt(len(values)):.{digits}f}"
+    return f"{values.mean():.{digits}f} ± {standard_error(values):.{digits}f}"
 
 
 def main() -> None:
@@ -57,9 +39,7 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = load_simulation_config(args.config)
-    jobs = [(cfg, key, seed) for key in cfg["scenarios"] for seed in range(args.seeds)]
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        df = pd.DataFrame([row for rows in pool.map(run_seed, jobs, chunksize=5) for row in rows])
+    df = run_monte_carlo(cfg, range(args.seeds), args.workers)
 
     table = []
     for (_, label, name), g in df.groupby(["scenario", "label", "strategy"], sort=False):
@@ -77,7 +57,7 @@ def main() -> None:
 
     keys = list(cfg["scenarios"])
     fig, axes = plt.subplots(1, len(keys), figsize=(3.1 * len(keys), 3.4), sharey=True)
-    h = np.arange(MAX_STEPS + 1)
+    h = np.arange(MARKOUT_STEPS + 1)
     for ax, key in zip(axes, keys):
         sub = df[df["scenario"] == key]
         for color, name in zip(SERIES, sub["strategy"].unique()):
@@ -87,7 +67,7 @@ def main() -> None:
             ax.plot(h, mean, color=color, linewidth=1.5, label=name)
         ax.axhline(0, color=REFERENCE, linewidth=0.8)
         ax.set_title(sub["label"].iloc[0], fontsize=10, color=INK, loc="left")
-        ax.set_xticks(range(0, MAX_STEPS + 1, 5))
+        ax.set_xticks(range(0, MARKOUT_STEPS + 1, 5))
         ax.set_xlabel("seconds after the fill", color=INK_SECONDARY, fontsize=9)
         style(ax)
     axes[0].set_ylabel("markout per fill (base ticks)", color=INK_SECONDARY, fontsize=9)
