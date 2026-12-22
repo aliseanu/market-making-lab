@@ -4,7 +4,7 @@ Build a tradable fair value from real order book data, quote around it with
 different market-making strategies, test them in simulated markets with
 different structures, and check how far the simulation is from real trading.
 
-> **Status:** Core complete (days 1-6 of the plan). Next: backtest on real data. See [Roadmap](#roadmap).
+> **Status:** Core and backtest on real data done (day 8 of the plan). Next: calibration, simulation vs. reality. See [Roadmap](#roadmap).
 
 ## Motivation
 
@@ -278,6 +278,37 @@ confirmed on another, because the best of many noisy results looks better than i
 This holds **inside the model**. Fees, queue position, latency and price jumps are missing.
 They are the subject of the backtest on real data.
 
+## Backtest on real data
+
+Both strategies, unchanged, on three recorded days of LINKUSDT. Our orders were never really in the
+market, so the fills must be modelled ([full report](reports/backtest.md)):
+
+- **Queue position:** a new order waits behind everything displayed at its price and is filled only
+  after that volume has traded, or when the price moves through it.
+- **Latency:** orders and cancellations arrive 50 ms later. Until then the old order can be filled.
+- **Cancellations** of others are assumed to be behind us (pessimistic); alternatives are tested.
+
+**Result: both strategies lose money, even before fees.** The simulated profit does not survive.
+
+![markouts](reports/figures/backtest_markouts.png)
+
+- **Why: adverse selection.** With the widest quotes a fill earns about 1 tick against the current mid,
+  but 0.1 seconds later it is worth about -1 tick. A resting order is often filled *because* the price
+  is moving through it.
+- **It is not only our fill model.** The passive side of all recorded trades, measured without any
+  model, also loses 0.6 to 1.1 ticks after one second. Our result is worse (about -1.4). A likely
+  reason: an order at the back of the queue misses many harmless trades.
+- **The tested assumptions change the size, not the sign.** Zero latency makes no visible difference.
+  Always being first in the queue improves the PnL per fill from -1.57 to -1.17 ticks.
+- **Avellaneda-Stoikov still controls risk, but not the loss.** Hourly PnL sd 521 vs. 1129 for naive;
+  the difference in mean PnL is not significant (-110 ± 126). Inventory control cannot repair fills
+  that lose on average.
+- **Fees make it worse.** Break-even would need a rebate of about 1.2 bps per fill; regular users
+  pay a maker fee of 2 bps ([Binance example rate](https://www.binance.com/support/faq/360033544231)).
+
+Limits: three days, one symbol, top of book only, quotes updated about every 26 ms, no market
+impact. A fourth day is kept untouched for the final test.
+
 ## Reproduce
 
 ```bash
@@ -293,6 +324,7 @@ python scripts/run_simulation.py  # -> one example run + figure (--scenario A, B
 python scripts/compare_markets.py # -> reports/market_comparison.md + figure
 python scripts/evaluate_strategies.py  # -> reports/strategy_evaluation.md + figures (several minutes, then cached)
 python scripts/run_experiments.py      # -> reports/experiments.md + figures (several minutes, then cached)
+python scripts/run_backtest.py         # -> reports/backtest.md + figures (about 2 minutes)
 pytest
 ```
 
@@ -310,6 +342,7 @@ src/mmlab/        the library
   scenarios.py    builds markets A, B, C1, C2 and matching strategies from the config
   strategies/     naive and Avellaneda-Stoikov quoting
   engine/         ledger (PnL accounting) and simulation loop
+  backtest/       queue-position fill model, replay of recorded days
   analysis/       markouts, metrics, Monte Carlo runner, hypothesis tests
   plots.py        shared figure style
 tests/            pytest suite
@@ -324,6 +357,7 @@ reports/          generated report and figures (committed)
 - [x] **Day 4**: markets B (informed flow) and C (volatility / tick size), common random numbers
 - [x] **Day 5**: Monte Carlo, metrics, paired t-test and bootstrap
 - [x] **Day 6**: experiments and interpretation
-- [ ] Days 8-9: backtest on real data with a queue-position fill model; simulation vs. reality
+- [x] **Day 8**: backtest on real data with a queue-position fill model
+- [ ] Day 9: calibration, simulation vs. reality, final run on the untouched test day
 - [ ] Day 10: Streamlit dashboard
 - [ ] Day 11: write-up

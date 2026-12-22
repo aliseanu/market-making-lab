@@ -1,5 +1,13 @@
 # Changelog
 
+## [day-08] - 2026-12-22
+
+### Added
+- `mmlab.backtest`: queue-position fill model and event-driven backtest with order latency.
+- `scripts/run_backtest.py`: half spreads, sensitivity to the fill assumptions, fees, and a check of
+  the markouts that needs no fill model.
+- Tests: queue rules by hand, latency, post-only, accounting, no look-ahead.
+
 ## [day-06] - 2026-12-22
 
 ### Added
