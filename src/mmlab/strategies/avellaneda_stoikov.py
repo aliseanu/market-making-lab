@@ -29,22 +29,18 @@ class AvellanedaStoikovStrategy:
     name = "avellaneda-stoikov"
 
     def __init__(self, gamma: float, sigma: float, k: float, tau: float,
-                 size: float = 1.0, max_inventory: float = 20.0):
+                 size: float = 1.0, max_inventory: float = 20.0, half_spread: float | None = None):
+        """`half_spread` overrides the formula (for experiments); the inventory shift stays."""
         if min(gamma, k, tau) <= 0 or sigma < 0:
             raise ValueError("gamma, k, tau must be > 0 and sigma >= 0")
         self.gamma, self.sigma, self.k, self.tau = gamma, sigma, k, tau
         self.size = size
         self.max_inventory = max_inventory
-
-    @property
-    def risk_per_unit(self) -> float:
-        """gamma * sigma^2 * tau: price shift (ticks) per unit of inventory."""
-        return self.gamma * self.sigma ** 2 * self.tau
-
-    @property
-    def half_spread(self) -> float:
+        # Price shift (ticks) per unit of inventory.
+        self.risk_per_unit = gamma * sigma ** 2 * tau
         # log1p(z) = ln(1 + z), accurate for small z
-        return 0.5 * (self.risk_per_unit + 2 / self.gamma * math.log1p(self.gamma / self.k))
+        formula = 0.5 * (self.risk_per_unit + 2 / gamma * math.log1p(gamma / k))
+        self.half_spread = formula if half_spread is None else half_spread
 
     def reservation_price(self, fair_value: float, inventory: float) -> float:
         return fair_value - inventory * self.risk_per_unit

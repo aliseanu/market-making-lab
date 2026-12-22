@@ -1,7 +1,7 @@
 """Three fair-value models behind one interface.
 
 Every model predicts the expected mid change in ticks from the feature
-x = microprice - mid (in ticks). The fair value is then
+x = microprice - mid (in ticks). x can be one number or a numpy array. The fair value is then
 
     fair value = mid + tick * prediction
 
@@ -36,7 +36,7 @@ class MidModel:
         return self  # nothing to learn
 
     def predict(self, x):
-        return np.zeros_like(np.asarray(x, dtype=float))
+        return 0.0 * x
 
 
 class MicropriceModel:
@@ -46,7 +46,7 @@ class MicropriceModel:
         return self  # nothing to learn: alpha = 0, beta = 1 by construction
 
     def predict(self, x):
-        return np.asarray(x, dtype=float)
+        return x
 
 
 class LinearImbalanceModel:
@@ -63,7 +63,7 @@ class LinearImbalanceModel:
     def predict(self, x):
         if self.result is None:
             raise RuntimeError("call fit() on training data first")
-        return self.result.alpha + self.result.beta * np.asarray(x, dtype=float)
+        return self.result.alpha + self.result.beta * x
 
 
 def fair_value(model: FairValueModel, bid: float, ask: float, bid_size: float, ask_size: float,
@@ -72,4 +72,4 @@ def fair_value(model: FairValueModel, bid: float, ask: float, bid_size: float, a
     mid = (bid + ask) / 2
     spread_ticks = round((ask - bid) / tick)
     x = (bid_size / (bid_size + ask_size) - 0.5) * spread_ticks
-    return float(mid + tick * model.predict(np.array([x]))[0])
+    return float(mid + tick * model.predict(x))

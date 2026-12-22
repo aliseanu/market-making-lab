@@ -32,6 +32,7 @@ class RunResult:
     spread_pnl: float
     inventory_pnl: float
     fees: float
+    mean_width: float  # average ask - bid of our quotes while both sides were quoted
 
     @property
     def pnl(self) -> float:
@@ -54,6 +55,7 @@ def run_simulation(market: Market, strategy: Strategy, fv_model: FairValueModel,
     t, mid = np.empty(n_steps + 1), np.empty(n_steps + 1)
     inventory, equity = np.empty(n_steps + 1), np.empty(n_steps + 1)
     fills: list[Fill] = []
+    width_sum, width_count = 0, 0
 
     def record(i: int) -> None:
         t[i], mid[i], inventory[i], equity[i] = state.t, state.mid, ledger.inventory, ledger.equity
@@ -62,6 +64,9 @@ def run_simulation(market: Market, strategy: Strategy, fv_model: FairValueModel,
     for i in range(1, n_steps + 1):
         fv = fair_value(fv_model, state.best_bid, state.best_ask, state.bid_size, state.ask_size, tick=1)
         quote = make_post_only(strategy.quote(state, ledger.inventory, fv), state)
+        if quote.bid is not None and quote.ask is not None:
+            width_sum += quote.ask - quote.bid
+            width_count += 1
         for fill in market.step(quote):
             ledger.apply_fill(fill)
             fills.append(fill)
@@ -70,4 +75,5 @@ def run_simulation(market: Market, strategy: Strategy, fv_model: FairValueModel,
         record(i)
 
     return RunResult(t, mid, inventory, equity, fills,
-                     ledger.spread_pnl, ledger.inventory_pnl, ledger.fees)
+                     ledger.spread_pnl, ledger.inventory_pnl, ledger.fees,
+                     width_sum / width_count if width_count else float("nan"))

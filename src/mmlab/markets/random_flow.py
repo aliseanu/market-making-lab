@@ -48,7 +48,7 @@ class RandomFlowMarket:
         n_moves = n_steps + self.extra_steps
         moves = np.random.default_rng(price_seed).normal(0.0, self.sigma * math.sqrt(self.dt), n_moves)
         self.price_path = self.start_price + np.concatenate([[0.0], np.cumsum(moves)])
-        self._uniforms = np.random.default_rng(fill_seed).random((n_steps, 2))
+        self._uniforms = np.random.default_rng(fill_seed).random((n_steps, 2)).tolist()
         self._i = 0
 
     def state(self) -> MarketState:
@@ -67,7 +67,8 @@ class RandomFlowMarket:
     def step(self, quote: Quote) -> list[Fill]:
         t = self._i * self.dt
         fills = []
-        for side, price, u in zip(("buy", "sell"), (quote.bid, quote.ask), self._uniforms[self._i]):
+        u_buy, u_sell = self._uniforms[self._i]
+        for side, price, u in (("buy", quote.bid, u_buy), ("sell", quote.ask, u_sell)):
             # P(at least one arrival in dt) for a Poisson process
             if price is not None and u < 1.0 - math.exp(-self.fill_rate(side, price) * self.dt):
                 fills.append(Fill(t, side, price, quote.size))

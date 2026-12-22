@@ -57,9 +57,12 @@ def build_scenario(cfg: dict, key: str) -> Scenario:
     market = InformedFlowMarket(**informed, **params) if informed else RandomFlowMarket(**params)
 
     s = cfg["strategy"]
+    half_spread = s.get("half_spread")  # optional override in base ticks, used by both strategies
+    if half_spread is not None:
+        half_spread /= m
     limits = dict(size=s["size"], max_inventory=s["max_inventory"])
     avellaneda = AvellanedaStoikovStrategy(gamma=s["gamma"] * m, sigma=params["sigma"], k=params["decay"],
-                                           tau=s["tau"], **limits)
+                                           tau=s["tau"], half_spread=half_spread, **limits)
     naive = NaiveStrategy(half_spread=avellaneda.half_spread, **limits)
     return Scenario(key, label, market, (naive, avellaneda), cfg["run"]["n_steps"],
                     cfg["run"]["fee_per_unit"] / m, m)
