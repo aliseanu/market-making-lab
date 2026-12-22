@@ -4,7 +4,7 @@ Build a tradable fair value from real order book data, quote around it with
 different market-making strategies, test them in simulated markets with
 different structures, and check how far the simulation is from real trading.
 
-> **Status:** All analysis done, including the final test (day 9 of the plan). Next: dashboard. See [Roadmap](#roadmap).
+> **Status:** Analysis, final test and dashboard done (day 10 of the plan). Next: write-up. See [Roadmap](#roadmap).
 
 ## Motivation
 
@@ -337,6 +337,10 @@ a second in which the price moved through the quote.
    seconds and then jumps; a random walk moves all the time. With the recorded prices the simulator
    gets close on the train days. On the validation day a clear gap remains (-0.69 vs. -1.53).
 
+4. **The calibrated simulator is still wrong for wide quotes.** With a half spread of 3 ticks it shows a small
+   profit (+46 per hour), the backtest a loss (-240): wide quotes are filled by the jumps the random walk
+   does not have. It must not be used to choose a spread.
+
 ### Final test on the untouched day
 
 Parameters and six predictions were committed before 2026-12-01 was evaluated, once
@@ -351,6 +355,18 @@ Parameters and six predictions were committed before 2026-12-01 was evaluated, o
 **Conclusion:** inventory control reduces risk, in the simulation and in reality. It does not create an
 edge. A strategy like this one would need fewer toxic fills (better short-term signals, faster cancels,
 queue priority) or a maker rebate.
+
+## Dashboard
+
+```bash
+streamlit run app/dashboard.py    # from the project folder
+```
+
+Choose the market, risk aversion, spread, share of informed traders and seed, and compare both strategies
+on the same simulated hour or over many hours with a paired test. It uses the same code as the reports
+(tested for equal numbers) and needs no market data download.
+
+![dashboard](reports/figures/dashboard.jpg)
 
 ## Reproduce
 
@@ -370,6 +386,7 @@ python scripts/run_experiments.py      # -> reports/experiments.md + figures (se
 python scripts/run_backtest.py         # -> reports/backtest.md + figures (about 2 minutes)
 python scripts/compare_reality.py      # -> reports/sim_vs_reality.md, calibration.json + figures (about 2 minutes)
 python scripts/final_test.py           # refuses to run while reports/final_test.md exists
+streamlit run app/dashboard.py         # interactive dashboard
 pytest
 ```
 
@@ -377,6 +394,7 @@ pytest
 
 ```
 configs/          data selection and split, simulation parameters
+app/              Streamlit dashboard
 scripts/          command-line entry points (download, build, report)
 src/mmlab/        the library
   config.py       typed loading of configs/data.toml
@@ -389,6 +407,7 @@ src/mmlab/        the library
   engine/         ledger (PnL accounting) and simulation loop
   backtest/       queue-position fill model, replay of recorded days, calibration
   analysis/       markouts, metrics, Monte Carlo runner, hypothesis tests
+  dashboard.py    calculations behind the dashboard
   plots.py        shared figure style
 tests/            pytest suite
 reports/          generated report and figures (committed)
@@ -404,5 +423,5 @@ reports/          generated report and figures (committed)
 - [x] **Day 6**: experiments and interpretation
 - [x] **Day 8**: backtest on real data with a queue-position fill model
 - [x] **Day 9**: calibration, simulation vs. reality, final run on the untouched test day
-- [ ] Day 10: Streamlit dashboard
+- [x] **Day 10**: Streamlit dashboard
 - [ ] Day 11: write-up

@@ -18,7 +18,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+app = ["streamlit>=1.40"]          # dashboard only
+dev = ["pytest>=8", "streamlit>=1.40"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

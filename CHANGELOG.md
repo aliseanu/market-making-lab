@@ -1,5 +1,12 @@
 # Changelog
 
+## [day-10] - 2026-12-23
+
+### Added
+- `app/dashboard.py`: interactive comparison of both strategies in all markets, including the calibrated one.
+- Report section on wide quotes, where the calibrated simulator is too optimistic.
+- Tests: dashboard numbers equal the report code; the app runs for every market.
+
 ## [day-09] - 2026-12-22
 
 ### Added
