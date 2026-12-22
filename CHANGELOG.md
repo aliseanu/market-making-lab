@@ -1,5 +1,14 @@
 # Changelog
 
+## [day-11] - 2026-12-23
+
+### Changed
+- README rewritten: question, results and limits first. Details moved to `docs/methodology.md`.
+- README: section on how results were verified.
+
+### Fixed
+- Documentation said the strategies use the regression fair value; they use the microprice.
+
 ## [day-10] - 2026-12-23
 
 ### Added

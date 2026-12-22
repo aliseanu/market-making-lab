@@ -145,4 +145,4 @@ with real_tab:
     with st.expander("Final test on the untouched day"):
         st.markdown((ROOT / "reports/final_test.md").read_text(encoding="utf-8").replace("# Final test", "#### Final test"))
 
-st.caption("Simulated markets, no fees. A learning project, not trading advice.")
+st.caption("Simulated markets, no fees. Educational project, not trading advice.")

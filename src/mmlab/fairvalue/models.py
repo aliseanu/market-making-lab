@@ -9,7 +9,7 @@ x = microprice - mid (in ticks). x can be one number or a numpy array. The fair 
   MicropriceModel       prediction = x            (fair value = microprice)
   LinearImbalanceModel  prediction = alpha + beta * x, fitted on training data only
 
-The strategies (day 3) only need `fair_value`, so any model can be plugged in.
+The strategies only need `fair_value`, so any model can be plugged in.
 """
 
 from __future__ import annotations

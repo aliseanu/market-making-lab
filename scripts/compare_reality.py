@@ -40,7 +40,7 @@ from mmlab.scenarios import build_scenario, load_simulation_config
 from run_backtest import AS, HORIZONS, NAIVE, load_day, run_job
 
 HALF_SPREAD = 1.3           # the value picked on the train days in reports/backtest.md
-WIDE_HALF_SPREADS = (2.0, 3.0, 4.0)     # section 4, added on day 10 as a check of the simulator
+WIDE_HALF_SPREADS = (2.0, 3.0, 4.0)     # section 4: added later as a check of the simulator
 INFORMED_HORIZONS = (1, 2, 5)
 SIM_DAYS = 14               # simulated days per market and strategy
 DAY = 86_400

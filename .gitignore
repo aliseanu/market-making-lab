@@ -10,9 +10,6 @@ __pycache__/
 # Leading "/" = only the top-level folder, not src/mmlab/data/.
 /data/
 
-# Private German learning notes (not part of the portfolio repo)
-/lernen/
-
 # Editors / OS
 .vscode/
 .idea/
