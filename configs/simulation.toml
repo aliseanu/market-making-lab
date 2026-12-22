@@ -1,0 +1,20 @@
+# Parameters of the simulated market and the strategies.
+# Units: prices in ticks, time in seconds, sizes in units.
+
+[run]
+n_steps = 3600          # one hour in 1-second steps
+fee_per_unit = 0.0      # ticks per unit; real maker fees are added in the backtest
+
+[market_a]
+sigma = 1.0             # ticks per sqrt(second); LINKUSDT: sd of 1 s mid change = 0.95 ticks
+arrival_rate = 0.5      # A: ASSUMED, to be estimated from trades later
+decay = 1.0             # k: ASSUMED, to be estimated from trades later
+dt = 1.0
+
+[strategy]
+gamma = 0.01            # risk aversion, 1 / (tick * unit)
+tau = 60.0              # risk horizon in seconds
+size = 1.0
+max_inventory = 20.0
+# The naive strategy uses the half spread that Avellaneda-Stoikov has at zero
+# inventory, so the two differ ONLY in how they react to inventory.

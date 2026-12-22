@@ -1,5 +1,16 @@
 # Changelog
 
+## [day-03] - 2026-12-22
+
+### Added
+- `Ledger`: cash, inventory, fees and an exact PnL split into spread income and inventory PnL.
+- Interfaces for markets and strategies; naive and Avellaneda-Stoikov market makers.
+- Market A (random flow) with separate random streams for prices and fills, so strategies
+  can be compared on identical paths.
+- Simulation loop with post-only quotes; `scripts/run_simulation.py` and `configs/simulation.toml`.
+- Tests: hand-computed ledger example, PnL recomputed from fills, fill rate against the formula,
+  no adverse selection in market A, no look-ahead in the loop, seeds, common random numbers.
+
 ## [day-02] - 2026-12-22
 
 ### Added

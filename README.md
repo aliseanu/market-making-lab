@@ -4,7 +4,7 @@ Build a tradable fair value from real order book data, quote around it with
 different market-making strategies, test them in simulated markets with
 different structures, and check how far the simulation is from real trading.
 
-> **Status:** Day 2 of the plan: data pipeline and fair value model done. See [Roadmap](#roadmap).
+> **Status:** Day 3 of the plan: data pipeline, fair value model and simulator core done. See [Roadmap](#roadmap).
 
 ## Motivation
 
@@ -126,6 +126,48 @@ Full tables: [fair value report](reports/fair_value_report.md).
 
 ![calibration](reports/figures/calibration.png)
 
+## Simulator and strategies
+
+All simulation prices are in ticks, times in seconds.
+
+**One step of the loop:** observe the book -> compute the fair value -> strategy
+quotes -> market fills at the prices of time *t* -> price moves to *t + dt* ->
+inventory is marked to the new mid. A test rewrites all future prices and checks
+that nothing before that moment changes.
+
+**Market A (random flow).** A hidden price *S* follows a Gaussian random walk. The
+visible book is the pair of ticks around *S*, and the queue sizes reveal where *S*
+lies between them, so the microprice is the correct fair value by construction.
+A quote at distance *d* from *S* is filled at Poisson rate `A * exp(-k * d)`,
+independently of the next price move: there is **no adverse selection**.
+Running the regression from the real data on this simulated book gives beta = 1
+(tested), as for LINKUSDT at 1 s.
+
+**Strategies.**
+
+| | bid / ask before rounding |
+|---|---|
+| Naive | `fair value -/+ h` |
+| Avellaneda-Stoikov | `r -/+ s/2` with `r = fv - q*gamma*sigma^2*tau` and `s = gamma*sigma^2*tau + (2/gamma)*ln(1 + gamma/k)` |
+
+Both round away from the fair value to whole ticks, are post-only and stop quoting
+the side that would exceed the inventory limit. The naive strategy gets the same half
+spread that Avellaneda-Stoikov has at zero inventory, so they differ only in how
+they react to inventory. Unlike the paper, the risk horizon `tau` is constant.
+
+**Accounting.** `equity = cash + inventory * mid`, and the same number split by
+source: spread income + inventory PnL - fees (exact identity, tested).
+
+![one simulated hour](reports/figures/simulation_example.png)
+
+This is **one random path, not evidence**: it only illustrates that
+Avellaneda-Stoikov keeps the inventory near zero, which gives a much smoother
+equity curve. The comparison over many seeds follows on day 5.
+
+**Simplifications:** `A` and `k` are assumed, not yet estimated; fees are zero; a
+quote gets at most one fill per side and second; no queue position; constant
+volatility without jumps. The PnL level is therefore not realistic.
+
 ## Reproduce
 
 ```bash
@@ -137,18 +179,23 @@ python scripts/download_data.py   # ~250 MB into data/raw/
 python scripts/build_dataset.py   # clean -> data/processed/*.parquet
 python scripts/data_report.py     # -> reports/data_report.md + figures
 python scripts/fit_fair_value.py  # -> reports/fair_value_report.md, fair_value_params.json + figures
+python scripts/run_simulation.py  # -> one example run in market A + figure
 pytest
 ```
 
 ## Project structure
 
 ```
-configs/          data selection and train/validation/test split
+configs/          data selection and split, simulation parameters
 scripts/          command-line entry points (download, build, report)
 src/mmlab/        the library
   config.py       typed loading of configs/data.toml
   data/           download, loader, cleaning, descriptive stats, features and labels
   fairvalue/      OLS with Newey-West SE, mid/microprice/regression models, OOS metrics
+  types.py        MarketState, Quote, Fill
+  markets/        simulated markets (A: random flow)
+  strategies/     naive and Avellaneda-Stoikov quoting
+  engine/         ledger (PnL accounting) and simulation loop
   plots.py        shared figure style
 tests/            pytest suite
 reports/          generated report and figures (committed)
@@ -158,7 +205,7 @@ reports/          generated report and figures (committed)
 
 - [x] **Day 1**: data download, cleaning, Parquet storage, data report
 - [x] **Day 2**: fair value: mid, microprice, imbalance regression (out-of-sample)
-- [ ] Day 3: simulator core: ledger, strategy interface, naive and Avellaneda-Stoikov, market A
+- [x] **Day 3**: simulator core: ledger, strategy interface, naive and Avellaneda-Stoikov, market A
 - [ ] Day 4: markets B (informed flow) and C (volatility / tick size), common random numbers
 - [ ] Day 5: Monte Carlo, metrics, paired t-test and bootstrap
 - [ ] Day 6: experiments and interpretation
