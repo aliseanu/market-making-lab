@@ -1,11 +1,11 @@
-# Parameters of the simulated market and the strategies.
-# Units: prices in ticks, time in seconds, sizes in units.
+# Parameters of the simulated markets and the strategies.
+# Units: prices in BASE ticks, time in seconds, sizes in units.
 
 [run]
 n_steps = 3600          # one hour in 1-second steps
-fee_per_unit = 0.0      # ticks per unit; real maker fees are added in the backtest
+fee_per_unit = 0.0      # base ticks per unit; real maker fees are added in the backtest
 
-[market_a]
+[market]                # shared by all scenarios unless overridden below
 sigma = 1.0             # ticks per sqrt(second); LINKUSDT: sd of 1 s mid change = 0.95 ticks
 arrival_rate = 0.5      # A: ASSUMED, to be estimated from trades later
 decay = 1.0             # k: ASSUMED, to be estimated from trades later
@@ -18,3 +18,20 @@ size = 1.0
 max_inventory = 20.0
 # The naive strategy uses the half spread that Avellaneda-Stoikov has at zero
 # inventory, so the two differ ONLY in how they react to inventory.
+
+# Scenarios, fixed before looking at results. Each changes ONE thing against A.
+[scenarios.A]
+label = "A: random flow"
+
+[scenarios.B]
+label = "B: informed traders"
+informed_share = 0.3    # share of arriving orders that know the future price
+informed_horizon = 5.0  # seconds they can look ahead
+
+[scenarios.C1]
+label = "C1: high volatility"
+sigma = 2.0
+
+[scenarios.C2]
+label = "C2: coarse tick"
+tick_multiple = 4       # the exchange allows only every 4th base tick
