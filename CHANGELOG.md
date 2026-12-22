@@ -1,5 +1,18 @@
 # Changelog
 
+## [day-04] - 2026-12-22
+
+### Added
+- Market B (informed flow): a share of the orders knows the future price and trades only if it pays.
+- Scenarios A, B, C1 (high volatility), C2 (coarse tick) built from `configs/simulation.toml`,
+  with all results converted to base ticks.
+- Markout analysis and `scripts/compare_markets.py` (parallel runs over many seeds).
+- Tests: B without informed traders equals A, informed traders never lose at their horizon,
+  adverse selection only in B, identical price paths across scenarios, tick rescaling.
+
+### Changed
+- `scripts/run_simulation.py` takes `--scenario`; the example figure carries the scenario name.
+
 ## [day-03] - 2026-12-22
 
 ### Added

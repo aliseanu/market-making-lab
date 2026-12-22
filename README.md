@@ -4,7 +4,7 @@ Build a tradable fair value from real order book data, quote around it with
 different market-making strategies, test them in simulated markets with
 different structures, and check how far the simulation is from real trading.
 
-> **Status:** Day 3 of the plan: data pipeline, fair value model and simulator core done. See [Roadmap](#roadmap).
+> **Status:** Day 4 of the plan: data pipeline, fair value model, simulator and all markets done. See [Roadmap](#roadmap).
 
 ## Motivation
 
@@ -158,15 +158,57 @@ they react to inventory. Unlike the paper, the risk horizon `tau` is constant.
 **Accounting.** `equity = cash + inventory * mid`, and the same number split by
 source: spread income + inventory PnL - fees (exact identity, tested).
 
-![one simulated hour](reports/figures/simulation_example.png)
+![one simulated hour](reports/figures/simulation_example_A.png)
 
 This is **one random path, not evidence**: it only illustrates that
 Avellaneda-Stoikov keeps the inventory near zero, which gives a much smoother
-equity curve. The comparison over many seeds follows on day 5.
+equity curve.
 
 **Simplifications:** `A` and `k` are assumed, not yet estimated; fees are zero; a
 quote gets at most one fill per side and second; no queue position; constant
 volatility without jumps. The PnL level is therefore not realistic.
+
+## Markets with different structures
+
+Each scenario changes **one** thing against market A (`configs/simulation.toml`,
+fixed before looking at results). The hidden price path is the same for the same
+seed in A, B and C2.
+
+| Market | Change |
+|---|---|
+| A | random flow only |
+| B | 30 % of arriving orders are informed: they know the price in 5 s and trade only if it pays |
+| C1 | twice the volatility |
+| C2 | a tick four times as coarse (same economics, coarser price grid) |
+
+**Markout** = `sign * (mid(t + h) - fill price)`: what a fill is worth h seconds later.
+
+![markouts](reports/figures/markouts.png)
+
+100 runs of one hour per market, values in base ticks, ± one standard error
+([full table](reports/market_comparison.md)):
+
+| Market | PnL naive | PnL Avellaneda-Stoikov | sd per run (naive / AS) |
+|---|---|---|---|
+| A | 1089 ± 73 | 972 ± 7 | 727 / 73 |
+| B | 523 ± 70 | 508 ± 7 | 697 / 71 |
+| C1 | 716 ± 105 | 611 ± 8 | 1054 / 79 |
+| C2 | 593 ± 54 | 523 ± 8 | 544 / 76 |
+
+- **Informed traders cost about half of the profit, for both strategies.** The spread
+  earned at the moment of the fill is unchanged, but the markout falls from 1.7 (AS: 1.5) to
+  0.7 ticks within exactly the 5 s the informed traders can look ahead. Controlling
+  inventory does not protect against adverse selection.
+- **Avellaneda-Stoikov cuts risk, not costs:** the PnL varies 7-13 times less between runs
+  in every market. Whether the means differ is tested on day 5; the naive standard
+  errors are too large to judge by eye.
+- **A coarse tick costs profit** because quotes can only be rounded outwards: fewer fills.
+- **Measurement trap:** in C2 the AS markout also drops slightly, without any informed trader.
+  Checked against the hidden price: the price does not move against us (0.00 ± 0.02 ticks);
+  with a coarse tick the *mid* is simply an inaccurate reference at the moment of the fill.
+
+**Simplifications:** the informed share and horizon are assumed; informed traders ignore
+each other and do not move the price; both strategies know the true volatility.
 
 ## Reproduce
 
@@ -179,7 +221,8 @@ python scripts/download_data.py   # ~250 MB into data/raw/
 python scripts/build_dataset.py   # clean -> data/processed/*.parquet
 python scripts/data_report.py     # -> reports/data_report.md + figures
 python scripts/fit_fair_value.py  # -> reports/fair_value_report.md, fair_value_params.json + figures
-python scripts/run_simulation.py  # -> one example run in market A + figure
+python scripts/run_simulation.py  # -> one example run + figure (--scenario A, B, C1, C2)
+python scripts/compare_markets.py # -> reports/market_comparison.md + figure
 pytest
 ```
 
@@ -193,9 +236,11 @@ src/mmlab/        the library
   data/           download, loader, cleaning, descriptive stats, features and labels
   fairvalue/      OLS with Newey-West SE, mid/microprice/regression models, OOS metrics
   types.py        MarketState, Quote, Fill
-  markets/        simulated markets (A: random flow)
+  markets/        simulated markets (random flow, informed flow)
+  scenarios.py    builds markets A, B, C1, C2 and matching strategies from the config
   strategies/     naive and Avellaneda-Stoikov quoting
   engine/         ledger (PnL accounting) and simulation loop
+  analysis/       markouts
   plots.py        shared figure style
 tests/            pytest suite
 reports/          generated report and figures (committed)
@@ -206,7 +251,7 @@ reports/          generated report and figures (committed)
 - [x] **Day 1**: data download, cleaning, Parquet storage, data report
 - [x] **Day 2**: fair value: mid, microprice, imbalance regression (out-of-sample)
 - [x] **Day 3**: simulator core: ledger, strategy interface, naive and Avellaneda-Stoikov, market A
-- [ ] Day 4: markets B (informed flow) and C (volatility / tick size), common random numbers
+- [x] **Day 4**: markets B (informed flow) and C (volatility / tick size), common random numbers
 - [ ] Day 5: Monte Carlo, metrics, paired t-test and bootstrap
 - [ ] Day 6: experiments and interpretation
 - [ ] Days 8-9: backtest on real data with a queue-position fill model; simulation vs. reality
