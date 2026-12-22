@@ -15,30 +15,15 @@ import argparse
 import json
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")  # render to files, no window
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 from mmlab.config import load_data_config
 from mmlab.data.cleaning import day_bounds_us
 from mmlab.data.stats import counts_per_minute, time_weighted_spread_share
+from mmlab.plots import BLUE, INK, INK_SECONDARY, plt, style
 
-BLUE = "#257de0"        # one series per panel -> one color
-INK = "#191919"
-INK_SECONDARY = "#666666"
-GRID = "#e6e6e6"
 BIN_MINUTES = 10        # smooth the activity lines into 10-minute averages
-
-
-def style(ax) -> None:
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.spines[["left", "bottom"]].set_color(INK_SECONDARY)
-    ax.tick_params(colors=INK_SECONDARY, labelsize=9)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
 
 
 def load_day(data_dir: Path, symbol: str, day):
