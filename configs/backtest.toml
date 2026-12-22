@@ -1,0 +1,16 @@
+# Backtest on recorded LINKUSDT data. Strategy parameters (gamma, tau, limits, sigma, k)
+# come from configs/simulation.toml, so simulation and backtest use the same strategies.
+
+symbol = "LINKUSDT"      # large-tick book, the case the simulator describes
+lot_size = 10.0          # LINK per order (~100-140 USD); median size at the best price: ~270-420 LINK
+
+# Main variant, fixed before looking at results
+latency_ms = 50.0
+interval_s = 1.0         # one decision per second, as in the simulator
+queue_model = "pessimistic"
+
+# Half spreads to try (ticks before rounding). 1.30 is the formula value used in the simulation.
+half_spreads = [0.0, 0.5, 1.0, 1.3]
+
+# Maker fees in basis points of the traded value (regular users: 2 bps; check the exchange's current table)
+fees_bps = [2.0, 0.0, -0.5]
