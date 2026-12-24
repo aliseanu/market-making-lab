@@ -97,3 +97,19 @@ Avellaneda-Stoikov with wider quotes, simulation against the backtest on the tra
 
 The simulator says that quoting wide enough makes money. The backtest says it does not: a wide quote is
 filled by exactly those large jumps that the random walk does not have. Do not choose a spread with this simulator.
+
+## 5. Would better inputs have saved the strategy?
+
+Avellaneda-Stoikov on the recorded days, with the fair value regression or with sigma and k fitted to the data
+(all fitted on the train days).
+
+| inputs                                        | days       |   fills / h |   PnL per fill (ticks) | PnL / h ± SE   |   sd of hourly PnL | markout 0 / 1 s / 10 s   |   mean abs. inventory |
+|:----------------------------------------------|:-----------|------------:|-----------------------:|:---------------|-------------------:|:-------------------------|----------------------:|
+| main variant: microprice, assumed sigma and k | train      |         518 |                  -1.58 | -820 ± 83      |                573 | +0.97 / -1.39 / -1.52    |                   0.8 |
+| main variant: microprice, assumed sigma and k | validation |         234 |                  -1.53 | -358 ± 28      |                137 | +1.03 / -1.32 / -1.53    |                   0.8 |
+| regression fair value, 1 s horizon            | train      |         518 |                  -1.58 | -820 ± 82      |                571 | +0.97 / -1.38 / -1.52    |                   0.8 |
+| regression fair value, 1 s horizon            | validation |         234 |                  -1.53 | -359 ± 28      |                137 | +1.03 / -1.32 / -1.53    |                   0.8 |
+| regression fair value, 5 s horizon            | train      |         495 |                  -1.56 | -774 ± 81      |                562 | +0.96 / -1.41 / -1.52    |                   0.8 |
+| regression fair value, 5 s horizon            | validation |         223 |                  -1.53 | -341 ± 27      |                130 | +1.02 / -1.33 / -1.54    |                   0.8 |
+| fitted sigma and k, formula spread            | train      |         337 |                  -1.6  | -538 ± 63      |                437 | +1.12 / -1.46 / -1.58    |                   0.5 |
+| fitted sigma and k, formula spread            | validation |         148 |                  -1.57 | -234 ± 20      |                 98 | +1.22 / -1.36 / -1.54    |                   0.5 |

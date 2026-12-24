@@ -14,6 +14,8 @@ The strategies only need `fair_value`, so any model can be plugged in.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from typing import Protocol
 
 import numpy as np
@@ -59,6 +61,13 @@ class LinearImbalanceModel:
     def fit(self, x, y):
         self.result = ols(x, y, hac_lags=self.hac_lags)
         return self
+
+    @classmethod
+    def from_parameters(cls, alpha: float, beta: float) -> LinearImbalanceModel:
+        """Model with coefficients fitted earlier (reports/fair_value_params.json)."""
+        model = cls()
+        model.result = SimpleNamespace(alpha=alpha, beta=beta)
+        return model
 
     def predict(self, x):
         if self.result is None:

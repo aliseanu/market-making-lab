@@ -54,7 +54,7 @@ def test_no_adverse_selection_in_market_a():
     assert abs(moves.mean()) < 4 * moves.std() / math.sqrt(moves.size)
 
 
-def test_day2_regression_on_simulated_book_gives_beta_one():
+def test_regression_on_simulated_book_gives_beta_one():
     """Same regression as on the real data. LINKUSDT at 1 s gave beta = 1.02."""
     n = 50_000
     market = RandomFlowMarket()

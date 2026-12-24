@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import tomllib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -29,6 +30,7 @@ from mmlab.analysis.montecarlo import FAIR_VALUES
 from mmlab.backtest.engine import all_trades_markout, markouts, run_backtest
 from mmlab.config import load_data_config
 from mmlab.data.cleaning import day_bounds_us
+from mmlab.fairvalue.models import LinearImbalanceModel
 from mmlab.plots import INK, INK_SECONDARY, REFERENCE, SERIES, plt, style, title
 from mmlab.scenarios import build_scenario, load_simulation_config
 
@@ -50,15 +52,29 @@ def benchmark(symbol: str, date: str) -> dict:
     return {"day": date} | {f"after {h} s": f"{v:+.2f}" for h, v in zip((0, 1, 10), values)}
 
 
+def fair_value_model(name: str, symbol: str):
+    """"mid", "microprice" or "regression <horizon>": the regression fitted on the train days."""
+    if name in FAIR_VALUES:
+        return FAIR_VALUES[name]()
+    params = json.loads(Path("reports/fair_value_params.json").read_text(encoding="utf-8"))[symbol][name.split()[1]]
+    return LinearImbalanceModel.from_parameters(params["alpha"], params["beta"])
+
+
 def run_job(job: dict) -> dict:
-    """One day, one strategy, one set of assumptions."""
+    """One day, one strategy, one set of assumptions.
+
+    Optional: job["strategy_market"] = {"sigma": ..., "decay": ...}, what the strategy believes about the market.
+    half_spread = None uses the Avellaneda-Stoikov formula.
+    """
     quotes, trades = load_day(job["symbol"], job["date"])
     start, _ = day_bounds_us(dt.date.fromisoformat(job["date"]))
     cfg = load_simulation_config("configs/simulation.toml")
-    cfg["strategy"]["half_spread"] = job["half_spread"]
+    cfg["market"].update(job.get("strategy_market", {}))
+    if job["half_spread"] is not None:
+        cfg["strategy"]["half_spread"] = job["half_spread"]
     strategy = {s.name: s for s in build_scenario(cfg, "A").strategies}[job["strategy"]]
 
-    r = run_backtest(quotes, trades, start, strategy, FAIR_VALUES[job["fair_value"]](), job["lot_size"],
+    r = run_backtest(quotes, trades, start, strategy, fair_value_model(job["fair_value"], job["symbol"]), job["lot_size"],
                      job["latency_ms"], job["interval_s"], job["queue_model"])
     m = markouts(r, quotes, start, HORIZONS)
     edges = np.searchsorted(r.t, np.arange(0, 86_401, 3_600))

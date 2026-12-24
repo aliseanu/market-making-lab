@@ -171,6 +171,20 @@ def main() -> None:
             wide_rows.append({"half spread": h} | {f"{name}, {c}": format_row(s)[c] for name, s in (
                 ("calibrated B", simulated), ("REAL", recorded)) for c in ("PnL per fill (ticks)", "PnL / h ± SE")})
 
+        # Would better inputs have saved the strategy? Everything fitted on the train days only.
+        inputs = {
+            "main variant: microprice, assumed sigma and k": {},
+            "regression fair value, 1 s horizon": {"fair_value": "regression 1"},
+            "regression fair value, 5 s horizon": {"fair_value": "regression 5"},
+            "fitted sigma and k, formula spread": {"half_spread": None, "strategy_market": {
+                "sigma": sigma, "decay": fit_b.decay}},
+        }
+        input_rows = []
+        for name, change in inputs.items():
+            runs = list(pool.map(real_day, [j | change for j in real_jobs if j["strategy"] == AS]))
+            input_rows += [{"inputs": name, "days": label} | format_row(summary([r for r in runs if r["date"] in days]))
+                           for label, days in (("train", train), ("validation", validation))]
+
     result = {}
     for name, m in markets.items():
         for s in (NAIVE, AS):
@@ -306,6 +320,13 @@ Avellaneda-Stoikov with wider quotes, simulation against the backtest on the tra
 
 The simulator says that quoting wide enough makes money. The backtest says it does not: a wide quote is
 filled by exactly those large jumps that the random walk does not have. Do not choose a spread with this simulator.
+
+## 5. Would better inputs have saved the strategy?
+
+Avellaneda-Stoikov on the recorded days, with the fair value regression or with sigma and k fitted to the data
+(all fitted on the train days).
+
+{pd.DataFrame(input_rows).to_markdown(index=False)}
 """
     (out / "sim_vs_reality.md").write_text(text, encoding="utf-8", newline="\n")
     print(text)

@@ -19,7 +19,7 @@ not work, and links to the generated reports.
 | Split (fixed in advance) | train: Sep + Oct, validation: Nov, test: Dec (used once, at the end) |
 
 Raw and processed data are **not** in this repository. Rebuild them with the
-scripts listed in the [README](../README.md#run-it). Usage is subject to the data provider's terms; see
+scripts listed in the [README](../README.md#quick-start). Usage is subject to the data provider's terms; see
 [Tardis.dev](https://tardis.dev) before redistributing any data.
 
 **Cleaning** (`src/mmlab/data/cleaning.py`) removes only clearly invalid rows
@@ -328,6 +328,10 @@ a second in which the price moved through the quote.
 4. **The calibrated simulator is still wrong for wide quotes.** With a half spread of 3 ticks it shows a small
    profit (+46 per hour), the backtest a loss (-240): wide quotes are filled by the jumps the random walk
    does not have. It must not be used to choose a spread.
+
+5. **Better inputs do not help.** The regression fair value (1 s or 5 s) and an Avellaneda-Stoikov with sigma and k
+   fitted to the train days still lose 1.5-1.6 ticks per fill on train and validation days. The loss per hour is
+   smaller with the fitted, wider spread (-538 instead of -820 on the train days), only because it trades less.
 
 ### Final test on the untouched day
 

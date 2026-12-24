@@ -11,6 +11,12 @@ def test_mid_and_microprice_models():
     assert MicropriceModel().predict(x).tolist() == [-0.5, 0.0, 0.25]
 
 
+def test_regression_model_from_saved_parameters():
+    model = LinearImbalanceModel.from_parameters(alpha=0.1, beta=2.0)
+    # x = 0.8 - 0.5 = 0.3 ticks -> mid 100.5 + 0.1 + 2 * 0.3
+    assert fair_value(model, 100, 101, 80, 20, tick=1) == pytest.approx(101.2)
+
+
 def test_regression_model_must_be_fitted_first():
     with pytest.raises(RuntimeError):
         LinearImbalanceModel().predict(np.array([0.1]))
