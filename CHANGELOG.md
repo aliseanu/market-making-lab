@@ -1,5 +1,14 @@
 # Changelog
 
+## [v1.0] - 2026-12-24
+
+### Added
+- Backtest with the regression fair value and with fitted volatility and fill decay.
+- MIT license, CI workflow, references and architecture diagram.
+
+### Changed
+- README restructured.
+
 ## [day-11] - 2026-12-23
 
 ### Changed
