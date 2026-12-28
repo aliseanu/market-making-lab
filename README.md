@@ -2,6 +2,8 @@
 
 Does a textbook market maker survive real order book data?
 
+**[Try the live dashboard](https://market-making-lab.streamlit.app)** (no installation; the first start can take a moment)
+
 * **Simulation vs. reality:** two quoting strategies earn money in simulated markets and lose it on
   4.6 million recorded quotes and trades. The gap is taken apart one assumption at a time.
 * **Honest fill model:** event-driven backtest with queue position, order latency and adverse
@@ -34,7 +36,7 @@ traders who know more (adverse selection). This project has two parts:
 </tr>
 <tr>
 <td>Orders are filled mostly when the price moves through them.</td>
-<td>Dashboard: both strategies on the same simulated hour.</td>
+<td><a href="https://market-making-lab.streamlit.app">Dashboard</a>: both strategies on the same simulated hour.</td>
 </tr>
 </table>
 

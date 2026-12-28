@@ -3,7 +3,7 @@
 ## [v1.1] - 2026-12-28
 
 ### Added
-- `requirements.txt` for hosting the dashboard on Streamlit Community Cloud.
+- Live dashboard on Streamlit Community Cloud: <https://market-making-lab.streamlit.app>.
 
 ### Changed
 - Main figure: plain labels, backtest rows highlighted. Numbers unchanged.
