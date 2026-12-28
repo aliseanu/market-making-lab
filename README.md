@@ -2,7 +2,8 @@
 
 Does a textbook market maker survive real order book data?
 
-**[Try the live dashboard](https://market-making-lab.streamlit.app)** (no installation; the first start can take a moment)
+**[Try the live dashboard](https://market-making-lab.streamlit.app)** (no installation). If it is asleep, click
+"Yes, get this app back up!" and wait a moment.
 
 * **Simulation vs. reality:** two quoting strategies earn money in simulated markets and lose it on
   4.6 million recorded quotes and trades. The gap is taken apart one assumption at a time.
