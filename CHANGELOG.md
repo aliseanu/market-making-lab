@@ -1,5 +1,14 @@
 # Changelog
 
+## [v1.1] - 2026-12-28
+
+### Added
+- `requirements.txt` for hosting the dashboard on Streamlit Community Cloud.
+
+### Changed
+- Main figure: plain labels, backtest rows highlighted. Numbers unchanged.
+- Dashboard: "local only" moved from the config file to the start command, because hosting needs an open address.
+
 ## [v1.0] - 2026-12-24
 
 ### Added

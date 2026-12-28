@@ -1,7 +1,7 @@
 """Interactive dashboard: choose a market and quoting parameters, compare both strategies.
 
 Usage:
-    streamlit run app/dashboard.py
+    streamlit run app/dashboard.py --server.address localhost
 """
 
 from __future__ import annotations

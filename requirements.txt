@@ -1,0 +1,2 @@
+# Used by Streamlit Community Cloud. For local use: pip install -e ".[dev]"
+-e .[app]

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mmlab"
-version = "0.1.0"
+version = "1.1.0"
 description = "Market-Making Lab: fair value from order book data, market-making strategies, simulated markets and statistical evaluation."
 readme = "README.md"
 requires-python = ">=3.12"

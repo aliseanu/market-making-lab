@@ -47,6 +47,18 @@ DAY = 86_400
 REPLAY_SEEDS = 4            # fill lotteries per recorded price path
 FIRST_SEED = 4000           # not used by any earlier experiment
 
+STRATEGY_LABELS = {NAIVE: "Naive (fixed spread)", AS: "Avellaneda-Stoikov"}
+FIGURE_LABELS = {      # names in the tables -> plain labels in the figure
+    "simulation: original A": "Simulation: random flow, assumed parameters",
+    "simulation: original B": "Simulation: informed traders, assumed parameters",
+    "simulation: calibrated A": "Simulation: random flow, fitted to data",
+    "simulation: calibrated B": "Simulation: informed traders, fitted to data",
+    "calibrated B on real prices: train": "Fitted simulation on real prices (fitting days)",
+    "REAL: train": "Backtest on real data (fitting days)",
+    "calibrated B on real prices: validation": "Fitted simulation on real prices (validation day)",
+    "REAL: validation": "Backtest on real data (validation day)",
+}
+
 
 def load_backtest_config() -> dict:
     with open("configs/backtest.toml", "rb") as f:
@@ -233,14 +245,17 @@ def main() -> None:
     for ax, key, label in ((axes[0], "pnl_fill", "PnL per fill (ticks)"), (axes[1], "fills_h", "fills per hour")):
         for color, s, shift in ((SERIES[0], NAIVE, 0.2), (SERIES[1], AS, -0.2)):
             values = [result[n, s][key] for n in names]
-            bars = ax.barh(y + shift, values, height=0.36, color=color, label=s)
+            bars = ax.barh(y + shift, values, height=0.36, color=color, label=STRATEGY_LABELS[s])
             ax.bar_label(bars, fmt="%+.2f" if key == "pnl_fill" else "%.0f", padding=3, fontsize=8, color=INK)
         ax.axvline(0, color=REFERENCE, linewidth=1)
         ax.margins(x=0.18)
         style(ax)
         ax.grid(False)
         ax.set_xlabel(label, color=INK_SECONDARY, fontsize=9)
-    axes[0].set_yticks(y, names)
+    axes[0].set_yticks(y, [FIGURE_LABELS[n] for n in names])
+    for tick, name in zip(axes[0].get_yticklabels(), names):
+        if name.startswith("REAL"):
+            tick.set(fontweight="bold", color=INK)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper right", ncols=2, fontsize=8, frameon=False, labelcolor=INK)
     title(fig, "Same strategies, simulation vs. reality (before fees)")
     fig.tight_layout()

@@ -120,7 +120,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
-streamlit run app/dashboard.py    # interactive comparison of both strategies
+streamlit run app/dashboard.py --server.address localhost    # interactive comparison of both strategies
 ```
 
 <details>

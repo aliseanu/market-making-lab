@@ -1,9 +1,6 @@
 [browser]
 gatherUsageStats = false    # no telemetry
 
-[server]
-address = "localhost"       # reachable from this computer only
-
 [theme]
 base = "light"
 primaryColor = "#257de0"
